@@ -1,12 +1,19 @@
 <?php
 
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ClientesController;
+use App\Http\Controllers\Api\PresupuestosController;
 
 Route::post('/generar-token', [AuthController::class, 'generarToken']);
 
 Route::middleware('auth:sanctum')->group(function () {
-    Route::post('/cliente', [ClientesController::class, 'obtenerDatosClientes']);
+    /*Testeo*/
+    Route::post('/cliente/', [ClientesController::class, 'obtenerDatosClientes']);
+
+    /*Presupuestador*/
+    Route::prefix('presupuestos/{presupuestoId}')->group(function () {
+        Route::put('/aprobar-presupuesto', [PresupuestosController::class, 'aprobarPresupuesto']);
+    });
+    
 });
