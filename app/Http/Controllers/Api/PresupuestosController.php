@@ -6,11 +6,12 @@ use App\Http\Controllers\Controller;
 use Exception;
 use App\Http\Requests\AprobarPresupuestoRequest;
 use App\Http\Requests\ReAbrirPresupuestoRequest;
+use App\Http\Requests\PonerEsperaPresupuestoRequest;
 use App\Models\PresCabecera;
+use App\Models\PresDetalleRepuesto;
 use App\Models\PresDetalleVarios;
 use App\Models\PresHistoricoEstado;
 use App\Models\SecUser;
-use App\Models\Sucursal;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use App\Enums\EstadoPresupuestos;
@@ -18,6 +19,7 @@ use App\Services\TotalPresupuestoService;
 use App\Services\TotalPresupuestoVersionadoService;
 use App\Services\OtService;
 use App\Services\SucursalService;
+use App\Services\InsertarDetallesVariosService;
 use App\Mail\PresupuestadorMail;
 
 
@@ -28,13 +30,15 @@ class PresupuestosController extends Controller
     protected $totalPresupuestoVersionadoService;
     protected $otService;
     protected $sucursalService;
+    protected $insertarDetallesVariosService;
 
-    public function __construct(TotalPresupuestoService $totalPresupuestoService, TotalPresupuestoVersionadoService $totalPresupuestoVersionadoService, OtService $otService, SucursalService $sucursalService)
+    public function __construct(TotalPresupuestoService $totalPresupuestoService, TotalPresupuestoVersionadoService $totalPresupuestoVersionadoService, OtService $otService, SucursalService $sucursalService, InsertarDetallesVariosService $insertarDetallesVariosService)
     {
         $this->totalPresupuestoService = $totalPresupuestoService;
         $this->totalPresupuestoVersionadoService = $totalPresupuestoVersionadoService;
         $this->otService = $otService;
         $this->sucursalService = $sucursalService;
+        $this->insertarDetallesVariosService = $insertarDetallesVariosService;
     }
 
     public function aprobarPresupuesto(AprobarPresupuestoRequest $request, $presupuestoId)
@@ -44,13 +48,44 @@ class PresupuestosController extends Controller
         
             DB::beginTransaction();
 
-            if($request->versionado == 1 || $request->versionado  == 2){
-                
+            if($request->versionado == 1){
+
+                if($request->version == 1){
+
+                PresDetalleRepuesto::where('idpresupuesto', $presupuestoId)
+                ->where('tieneot', 0)
+                ->where('tieneot', '<>', $request->version)
+                    ->update([
+                        'estado' => 0,
+                        'motivorechazo' => 5,
+                    ]); 
+
+                }elseif($request->version == 2){
+
+                    PresDetalleRepuesto::paraRechazo($presupuestoId, $request->version)
+                    ->update([
+                        'estado' => 0,
+                        'motivorechazo' => 5,
+                    ]);
+
+                }
+
                 PresDetalleVarios::where('descripcion', "'MATERIALES AUXILIARES'")
                     ->where('idpresupuesto', $presupuestoId)
                     ->delete();
 
-                $totalPresupuestoVersionado = $this->totalPresupuestoVersionadoService->calcularTotal($presupuestoId, $request->versionado);
+                $totalPresupuestoVersionado = $this->totalPresupuestoVersionadoService->calcularTotal($presupuestoId, $request->version);
+
+                if($totalPresupuestoVersionado >= 500000){
+
+                    $this->insertarDetallesVariosService->insertarDetalleVarios(
+                        $presupuestoId,
+                        'MATERIALES AUXILIARES',
+                        70,
+                        30000
+                    );
+
+                }
 
                 PresHistoricoEstado::create([
                     'idpresupuesto'    => $presupuestoId,
@@ -60,8 +95,8 @@ class PresupuestosController extends Controller
                     'montopresupuesto' => $totalPresupuestoVersionado,
                 ]);
                 
-            }else{
-                
+            }elseif($request->versionado == 0){
+
                 $totalPresupuesto = $this->totalPresupuestoService->calcularTotal($presupuestoId);
 
                 PresHistoricoEstado::create([
@@ -71,8 +106,8 @@ class PresupuestosController extends Controller
                     'usuario'          =>  $request->usuario,
                     'montopresupuesto' => $totalPresupuesto,
                 ]);
-                
-            }
+
+            }   
             
             PresCabecera::where('idpresupuesto', $presupuestoId)->update(['estado' => EstadoPresupuestos::APROBADO]);
 
@@ -96,6 +131,7 @@ class PresupuestosController extends Controller
             //Mail::to('ruben.minarro@grupocondor.com.py')->send(new PresupuestadorMail($asunto,$cuerpo));
 
             DB::commit();
+            //DB::rollBack();
             
             return response()->json([
                 'status' => 'success',
@@ -163,5 +199,10 @@ class PresupuestosController extends Controller
                 'message' => 'No se pudo realizar la reapertura del presupuesto, la orden de trabajo debe estar abierta'
             ], 200);
         }
+    }
+
+    public function ponerEsperaPresupuesto(PonerEsperaPresupuestoRequest $request, $presupuestoId)
+    {
+        dd('holas');
     }
 }
