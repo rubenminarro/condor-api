@@ -19,14 +19,13 @@ class AprobarPresupuestoRequest extends FormRequest
      *
      * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
      */
-     public function rules(): array
+    public function rules(): array
     {
         return [
             'nro_presupuesto' => ['required', 'string', 'max:255'],
             'cliente' => ['required', 'string', 'max:255'],
             'chasis' => ['required', 'string', 'max:255'],
             'nro_ot' => ['required', 'string', 'max:255'],
-            'estado_id' => ['required', 'string', 'max:5'],
             'versionado' => ['required', 'string', 'max:1'],
             'filial_id' => ['required', 'string', 'max:5'],
             'usuario' => ['required', 'string', 'max:255'],
@@ -48,9 +47,6 @@ class AprobarPresupuestoRequest extends FormRequest
             'nro_ot.required' => 'El campo del Nro. de la OT es obligatorio.',
             'nro_ot.string' => 'El campo del Nro. de la OT debe ser una cadena.',
             'nro_ot.max' => 'El campo del Nro. de la OT no debe tener más de 255 caracteres.',
-            'estado_id.required' => 'El campo del Estado es obligatorio.',
-            'estado_id.string' => 'El campo del Estado debe ser una cadena.',
-            'estado_id.max' => 'El campo del Estado no debe tener más de 5 caracteres.',
             'versionado.required' => 'El campo del Versionado es obligatorio.',
             'versionado.string' => 'El campo del Versionado debe ser una cadena.',
             'versionado.max' => 'El campo del Versionado no debe tener más de un carácter.',

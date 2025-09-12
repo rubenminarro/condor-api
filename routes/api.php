@@ -14,6 +14,7 @@ Route::middleware('auth:sanctum')->group(function () {
     /*Presupuestador*/
     Route::prefix('presupuestos/{presupuestoId}')->group(function () {
         Route::put('/aprobar-presupuesto', [PresupuestosController::class, 'aprobarPresupuesto']);
+        Route::put('/reabrir-presupuesto', [PresupuestosController::class, 'reabrirPresupuesto']);
     });
     
 });
